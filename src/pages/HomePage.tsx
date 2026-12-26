@@ -24,7 +24,7 @@ const HomePage = () => {
   const [schools, setSchools] = useState<{ id: string; school_name: string; region: string }[]>([]);
   const [schoolStatus, setSchoolStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
-    (supabase.rpc as any)('get_public_schools').then(({ data, error }: any) => {
+    supabase.rpc('get_public_schools').then(({ data, error }) => {
       setSchools(data ?? []);
       setSchoolStatus(error ? 'error' : 'ready');
     });
@@ -40,7 +40,8 @@ const HomePage = () => {
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.12] max-w-2xl">Tanzania Advanced Socratic Schools Association</h1>
         <p className="text-base sm:text-lg text-hero-foreground/85 mt-6 max-w-xl leading-relaxed">The examining association for Advanced Level geography series — coordinating examinations, publishing results and recognising achievement among member schools.</p>
         <div className="flex flex-wrap gap-3 mt-8">
-          <Button asChild size="lg" className="min-h-12 bg-brass text-brass-foreground hover:bg-brass/90"><Link to="/results">View examination results</Link></Button>
+          <Button asChild size="lg" className="min-h-12 bg-brass text-brass-foreground hover:bg-brass/90"><Link to="/students">Student Portal</Link></Button>
+          <Button asChild size="lg" variant="outline" className="min-h-12"><Link to="/results?view=published">View examination results</Link></Button>
           <Link to="/registered-schools" className="inline-flex min-h-12 items-center px-3 font-semibold text-hero-foreground underline decoration-hero-foreground/40 underline-offset-4 hover:decoration-hero-foreground">Member schools</Link>
         </div>
       </div>

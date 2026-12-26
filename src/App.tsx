@@ -12,6 +12,7 @@ import CertificateGeneratorPage from './pages/admin/CertificateGeneratorPage';
 import HomePage from "./pages/HomePage";
 import AboutPage from "./pages/AboutPage";
 import ResultsPage from "./pages/ResultsPage";
+import StudentPortalPage from "./pages/StudentPortalPage";
 import ResultsSubmissionPage from "./pages/ResultsSubmissionPage";
 import RegistrationPage from "./pages/RegistrationPage";
 import RegisteredSchoolsPage from "./pages/RegisteredSchoolsPage";
@@ -64,6 +65,7 @@ const App = () => {
               <Route path="/" element={<HomePage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/results" element={<ResultsPage />} />
+              <Route path="/students" element={<StudentPortalPage />} />
               <Route path="/submit-results" element={<ResultsSubmissionPage />} />
               <Route path="/registration" element={<RegistrationPage />} />
               <Route path="/registered-schools" element={<RegisteredSchoolsPage />} />
