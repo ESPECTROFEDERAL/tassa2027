@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      student_participation_certificates: {
+        Row: {
+          id: string
+          code_hash: string
+          student_name: string
+          school_name: string
+          series_number: number
+          exam_date: string
+          issue_date: string
+          issued_by: string
+          revoked_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          code_hash: string
+          student_name: string
+          school_name: string
+          series_number: number
+          exam_date: string
+          issue_date?: string
+          issued_by: string
+          revoked_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          code_hash?: string
+          student_name?: string
+          school_name?: string
+          series_number?: number
+          exam_date?: string
+          issue_date?: string
+          issued_by?: string
+          revoked_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       almanac_events: {
         Row: {
           created_at: string
@@ -1003,6 +1042,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      issue_participation_certificate: {
+        Args: { p_name: string; p_school: string; p_series: number; p_exam_date: string }
+        Returns: string
+      }
+      get_participation_certificate: {
+        Args: { p_code: string }
+        Returns: {
+          reference_id: string
+          student_name: string
+          school_name: string
+          series_number: number
+          exam_date: string
+          issue_date: string
+        }[]
+      }
+      revoke_participation_certificate: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       get_public_participation: {
         Args: Record<PropertyKey, never>
         Returns: {

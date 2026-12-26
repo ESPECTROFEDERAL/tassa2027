@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 const links = [
+  { title: 'Student Portal', url: '/students' },
   { title: 'Results', url: '/results' },
   { title: 'Schools', url: '/registered-schools' },
   { title: 'Circulars', url: '/news' },
