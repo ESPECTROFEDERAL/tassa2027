@@ -899,6 +899,46 @@ export type Database = {
           },
         ]
       }
+      student_participation_certificates: {
+        Row: {
+          code_hash: string
+          created_at: string
+          exam_date: string
+          id: string
+          issue_date: string
+          issued_by: string
+          revoked_at: string | null
+          school_name: string
+          series_number: number
+          student_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          exam_date: string
+          id?: string
+          issue_date?: string
+          issued_by: string
+          revoked_at?: string | null
+          school_name: string
+          series_number: number
+          student_name: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          exam_date?: string
+          id?: string
+          issue_date?: string
+          issued_by?: string
+          revoked_at?: string | null
+          school_name?: string
+          series_number?: number
+          student_name?: string
+        }
+        Relationships: []
+      }
       submission_settings: {
         Row: {
           block_after_deadline: boolean
@@ -1003,6 +1043,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_participation_certificate: {
+        Args: { p_code: string }
+        Returns: {
+          exam_date: string
+          issue_date: string
+          reference_id: string
+          school_name: string
+          series_number: number
+          student_name: string
+        }[]
+      }
       get_public_participation: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1039,6 +1090,19 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      issue_participation_certificate: {
+        Args: {
+          p_exam_date: string
+          p_name: string
+          p_school: string
+          p_series: number
+        }
+        Returns: string
+      }
+      revoke_participation_certificate: {
+        Args: { p_id: string }
+        Returns: undefined
       }
       submissions_open: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
