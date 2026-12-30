@@ -20,7 +20,7 @@ const groups: Group[] = [
     { title: "Payment status", description: "Review and update school payments.", path: "/admin/payments", icon: CreditCard },
   ] },
   { title: "Results & awards", icon: Trophy, tools: [
-    { title: "Results submissions", description: "Review results submitted by teachers.", path: "/admin/submissions", icon: Upload },
+    { title: "Master results desk", description: "Review submissions, master candidates, top ten and statistics.", path: "/admin/submissions", icon: Upload },
     { title: "Top students & schools", description: "Manage and publish top performers.", path: "/admin/results", icon: BarChart3 },
     { title: "School results links", description: "Publish links to school results.", path: "/admin/school-results", icon: FileText },
     { title: "Hall of Excellence", description: "Manage featured students and schools.", path: "/admin/hall-of-excellence", icon: Trophy },
