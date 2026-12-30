@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { protectResultsWorkbook } from "./protectResultsWorkbook";
 
 export const MAX_STUDENTS = 250;
 
@@ -54,9 +55,6 @@ export function buildResultTemplateWorkbook({ schoolName, schoolId, workbookId, 
   if (workbookId && schoolId) {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["workbook_id",workbookId],["school_id",schoolId],["series",seriesNumber],["version",1]]), "_TASSA");
     wb.Workbook = { Sheets: [{ name: "Results", Hidden: 0 }, { name: "_TASSA", Hidden: 2 }] };
-    sheet["!protect"] = { password: "TASSA", selectLockedCells: true, selectUnlockedCells: true, formatCells: true, formatColumns: true, formatRows: true };
-    // Worksheet protection is advisory: server validates metadata and references.
-    delete sheet["!protect"]; // Keep name and mark cells editable in every spreadsheet editor.
   }
   return wb;
 }
@@ -65,5 +63,19 @@ export function downloadResultTemplate(options: TemplateOptions) {
   const wb = buildResultTemplateWorkbook(options);
   const safeName = (options.schoolName || "TASSA").replace(/[^a-z0-9]+/gi, "_").slice(0, 40);
   const s = options.seriesNumber ? `_Series${options.seriesNumber}` : "";
-  XLSX.writeFile(wb, `TASSA_Results_${safeName}${s}.xlsx`);
+  const filename = `TASSA_Results_${safeName}${s}.xlsx`;
+  if (!options.workbookId || !options.schoolId) {
+    XLSX.writeFile(wb, filename);
+    return;
+  }
+  const raw = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  const count = Math.max(1, Math.min(MAX_STUDENTS, Math.floor(options.studentCount) || 1));
+  const bytes = protectResultsWorkbook(new Uint8Array(raw), count);
+  const blob = new Blob([new Uint8Array(bytes).buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

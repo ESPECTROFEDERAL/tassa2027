@@ -10,13 +10,39 @@ import { demoSchools, DEMO_RESULTS_ENABLED } from '@/lib/demoResults';
 import { summarize } from '@/lib/broadsheet';
 import ExamBroadsheet from '@/components/results/ExamBroadsheet';
 import ResultDocumentPreview from '@/components/results/ResultDocumentPreview';
+import PublishedResults from '@/components/results/PublishedResults';
 
 interface PublicSchool { id: string; school_name: string; region: string; district?: string; registration_number?: string }
 const cell = 'border border-border px-3 py-3 text-left';
 
 export default function ResultsPage() {
+  const [params] = useSearchParams();
+  const requested = Number(params.get('series') || '6');
+  const series = Number.isInteger(requested) && requested >= 1 && requested <= 8 ? requested : 6;
+  const preview = params.get('view') === 'demo' || params.get('view') === 'empty';
+  const published = useQuery({
+    queryKey: ['results-published', series],
+    enabled: !preview,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_published_results_summary', { p_series: series });
+      if (error) throw error;
+      return data as unknown as import('@/components/results/PublishedResults').PublishedSummary;
+    },
+  });
+  if (preview) return <LegacyResultsPage />;
+  if (published.isPending) return <p role="status" className="page-shell py-10">Loading published results…</p>;
+  if (published.isError) {
+    const code = (published.error as { code?: string }).code;
+    if (code === 'PGRST202' || code === '42883') return <LegacyResultsPage />;
+    return <div role="alert" className="page-shell py-10"><p>Published results could not be loaded.</p><Button className="mt-3" variant="outline" onClick={() => published.refetch()}>Retry</Button></div>;
+  }
+  if (published.data?.published) return <PublishedResults series={series} summary={published.data} />;
+  return <LegacyResultsPage />;
+}
+
+function LegacyResultsPage() {
   const [params, setParams] = useSearchParams();
-  const mode = params.get('view') || (DEMO_RESULTS_ENABLED ? 'demo' : 'published');
+  const mode = params.get('view') || 'published';
   const demo = mode === 'demo';
   const live = mode === 'published';
   const requestedSeries = Number(params.get('series') || '6');
