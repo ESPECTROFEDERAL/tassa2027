@@ -1,72 +1,175 @@
-import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, School, CheckSquare, CreditCard } from 'lucide-react';
-import { Reveal } from '@/components/Reveal';
-import AchievementsSection from '@/components/AchievementsSection';
-import ExamCountdown from '@/components/ExamCountdown';
-import LeadershipSection from '@/components/LeadershipSection';
-import ContentHighlights from '@/components/academic/ContentHighlights';
-import classroomImage from '@/assets/tassa-geography-2027.asset.json';
-import classroomVideo from '@/assets/tassa-geography-loop.asset.json';
-import AcademicBackground from '@/components/AcademicBackground';
-import founderImage from '@/assets/founder-daudi-manumba.jpg';
+import { useQuery } from '@tanstack/react-query';
+import { format, parseISO } from 'date-fns';
+import {
+  ArrowRight, BookOpen, CalendarDays, ChevronRight, FileText, GraduationCap,
+  Megaphone, School, Search, Trophy, Users,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
+import { useEvents, useNews } from '@/hooks/use-academic-content';
+import ExamCountdown from '@/components/ExamCountdown';
+import AchievementsSection from '@/components/AchievementsSection';
+import LeadershipSection from '@/components/LeadershipSection';
+import classroom from '@/assets/tassa-classroom.jpg';
+import founder from '@/assets/founder-daudi-manumba.jpg';
 
-const schoolActions = [
-  { title: 'Register a school', description: 'Join the member school register', to: '/registration', icon: School },
-  { title: 'Confirm participation', description: 'Confirm your examination series', to: '/participation', icon: CheckSquare },
-  { title: 'Submit results', description: 'Send your school marksheet', to: '/submit-results', icon: FileText },
-  { title: 'Payment status', description: 'Check your school payment record', to: '/payment-status', icon: CreditCard },
+const studentLinks = [
+  { title: 'Student Portal', description: 'Results, certificates and study materials', to: '/students', icon: GraduationCap },
+  { title: 'Exam results', description: 'Find published results by school', to: '/results?view=published', icon: FileText },
+  { title: 'Study resources', description: 'Past papers, guides and materials', to: '/resources', icon: BookOpen },
+  { title: 'School directory', description: 'Explore registered member schools', to: '/registered-schools', icon: School },
 ];
 
-const HomePage = () => {
-  const [schools, setSchools] = useState<{ id: string; school_name: string; region: string }[]>([]);
-  const [schoolStatus, setSchoolStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  useEffect(() => {
-    (supabase.rpc as any)('get_public_schools').then(({ data, error }: any) => {
-      setSchools(data ?? []);
-      setSchoolStatus(error ? 'error' : 'ready');
-    });
-  }, []);
-  const regions = Object.entries(schools.reduce<Record<string, typeof schools>>((acc, s) => { const raw = s.region?.trim().toLowerCase(); const r = raw ? raw.replace(/\b\w/g, c => c.toUpperCase()) : 'Other regions'; (acc[r] ||= []).push(s); return acc; }, {})).sort((a, b) => b[1].length - a[1].length);
+const schoolLinks = [
+  { title: 'Register a school', to: '/registration' },
+  { title: 'Confirm participation', to: '/participation' },
+  { title: 'Submit results', to: '/submit-results' },
+  { title: 'Check payment status', to: '/payment-status' },
+];
 
+function AcademicUpdates() {
+  const news = useNews();
+  const events = useEvents();
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const upcoming = (events.data ?? [])
+    .filter(e => (e.event_end_date ?? e.event_start_date ?? e.event_date) >= today)
+    .slice(0, 3);
+  return <section className="border-y border-border bg-card py-10 sm:py-14" aria-labelledby="updates-title">
+    <div className="page-shell">
+      <div className="mb-7"><p className="section-label mb-2">Academic Secretariat</p><h2 id="updates-title" className="text-3xl sm:text-4xl">News & academic calendar</h2></div>
+      <div className="grid gap-7 lg:grid-cols-2 lg:gap-10">
+        <div className="border border-border bg-background">
+          <div className="flex items-center gap-3 border-b border-border px-5 py-4"><Megaphone className="h-5 w-5 text-primary" aria-hidden="true" /><h3 className="text-xl">Latest announcements</h3></div>
+          <div className="px-5">
+            {news.isPending ? <p className="py-5 text-sm text-muted-foreground">Loading announcements…</p>
+              : news.isError ? <p className="py-5 text-sm text-muted-foreground">Announcements are currently unavailable. <button className="underline" onClick={() => news.refetch()}>Retry</button></p>
+              : !news.data.length ? <p className="py-5 text-sm text-muted-foreground">No announcements published yet.</p>
+              : news.data.slice(0, 3).map(n => <Link key={n.id} to={`/news#${n.id}`} className="block border-b border-border py-4 last:border-b-0 hover:text-primary">
+                <time dateTime={n.created_at} className="text-xs font-semibold text-muted-foreground">{format(parseISO(n.created_at), 'dd MMM yyyy')}</time>
+                <h4 className="mt-1 text-lg leading-snug">{n.title}</h4>
+              </Link>)}
+          </div>
+          <div className="border-t border-border px-5 py-3"><Link to="/news" className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-primary">All announcements <ArrowRight className="h-4 w-4" /></Link></div>
+        </div>
+        <div className="border border-border bg-background">
+          <div className="flex items-center gap-3 border-b border-border px-5 py-4"><CalendarDays className="h-5 w-5 text-primary" aria-hidden="true" /><h3 className="text-xl">Upcoming events</h3></div>
+          <div className="px-5">
+            {events.isPending ? <p className="py-5 text-sm text-muted-foreground">Loading events…</p>
+              : events.isError ? <p className="py-5 text-sm text-muted-foreground">The calendar is currently unavailable. <button className="underline" onClick={() => events.refetch()}>Retry</button></p>
+              : !upcoming.length ? <p className="py-5 text-sm text-muted-foreground">No upcoming events published yet.</p>
+              : upcoming.map(e => {
+                const date = parseISO(e.event_start_date ?? e.event_date);
+                return <Link key={e.id} to="/events" className="flex items-center gap-4 border-b border-border py-4 last:border-b-0 hover:text-primary">
+                  <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center bg-primary-light text-primary"><span className="text-xs font-bold uppercase">{format(date, 'MMM')}</span><span className="text-xl font-bold leading-none">{format(date, 'dd')}</span></span>
+                  <span><span className="block text-xs font-semibold text-muted-foreground">Series {e.series_number}</span><span className="mt-1 block font-semibold">{e.event_name}</span></span>
+                </Link>;
+              })}
+          </div>
+          <div className="border-t border-border px-5 py-3"><Link to="/events" className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-primary">Full calendar <ArrowRight className="h-4 w-4" /></Link></div>
+        </div>
+      </div>
+    </div>
+  </section>;
+}
+
+function SchoolServices() {
+  const schools = useQuery({
+    queryKey: ['home-public-schools'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_public_schools');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const regions = useMemo(() => {
+    const counts = new Map<string, number>();
+    (schools.data ?? []).forEach(s => {
+      const region = (s.region?.trim() || 'Other regions')
+        .toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase());
+      counts.set(region, (counts.get(region) ?? 0) + 1);
+    });
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [schools.data]);
+  return <section className="page-shell py-10 sm:py-14" aria-labelledby="schools-title">
+    <div className="grid gap-7 lg:grid-cols-[1fr_1fr] lg:gap-10">
+      <div>
+        <p className="section-label mb-2">For school coordinators</p>
+        <h2 id="schools-title" className="text-3xl">School services</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Manage your school's examination activities.</p>
+        <nav aria-label="School services" className="mt-5 grid gap-2 sm:grid-cols-2">
+          {schoolLinks.map(link => <Link key={link.to} to={link.to} className="flex min-h-14 items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-light">
+            {link.title}<ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>)}
+        </nav>
+      </div>
+      <div className="border border-border bg-card p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3"><div><p className="section-label mb-2">Member schools</p><h2 className="text-2xl">School directory</h2></div><Users className="h-6 w-6 text-primary" aria-hidden="true" /></div>
+        {schools.isPending ? <p className="mt-4 text-sm text-muted-foreground">Loading schools…</p>
+          : schools.isError ? <p className="mt-4 text-sm text-muted-foreground">Directory unavailable. <button className="underline" onClick={() => schools.refetch()}>Retry</button></p>
+          : !schools.data.length ? <p className="mt-4 text-sm text-muted-foreground">No schools are listed yet.</p>
+          : <><p className="mt-2 text-sm text-muted-foreground">{schools.data.length} registered {schools.data.length === 1 ? 'school' : 'schools'} across {regions.length} {regions.length === 1 ? 'region' : 'regions'}.</p>
+            <div className="mt-4 grid grid-cols-2 gap-x-4">
+              {regions.slice(0, 4).map(([region, count]) => <div key={region} className="flex justify-between gap-2 border-t border-border py-2 text-sm"><span className="truncate">{region}</span><span className="text-muted-foreground">{count}</span></div>)}
+            </div></>}
+        <Button variant="outline" asChild className="mt-4"><Link to="/registered-schools"><Search className="mr-2 h-4 w-4" />Search directory</Link></Button>
+      </div>
+    </div>
+  </section>;
+}
+
+export default function HomePage() {
+  const [showAchievements, setShowAchievements] = useState(false);
+  const [showLeadership, setShowLeadership] = useState(false);
   return <div className="bg-background">
-    <section className="relative isolate overflow-hidden text-hero-foreground">
-      <AcademicBackground imageUrl={classroomImage.url} videoUrl={classroomVideo.url} />
-      <div className="hero-photo-shade absolute inset-0 -z-10" />
-      <div className="page-shell py-14 sm:py-20 lg:py-24">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] mb-5 text-hero-foreground/80">Est. in Geita · United Republic of Tanzania</p>
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.12] max-w-2xl">Tanzania Advanced Socratic Schools Association</h1>
-        <p className="text-base sm:text-lg text-hero-foreground/85 mt-6 max-w-xl leading-relaxed">The examining association for Advanced Level geography series — coordinating examinations, publishing results and recognising achievement among member schools.</p>
-        <div className="flex flex-wrap gap-3 mt-8">
-          <Button asChild size="lg" className="min-h-12 bg-brass text-brass-foreground hover:bg-brass/90"><Link to="/results">View examination results</Link></Button>
-          <Link to="/registered-schools" className="inline-flex min-h-12 items-center px-3 font-semibold text-hero-foreground underline decoration-hero-foreground/40 underline-offset-4 hover:decoration-hero-foreground">Member schools</Link>
+    <section className="page-shell py-5 sm:py-7" aria-labelledby="home-title">
+      <div className="grid overflow-hidden rounded-xl bg-footer text-footer-foreground shadow-educational-lg lg:grid-cols-[0.94fr_1.06fr]">
+        <div className="relative flex flex-col justify-center overflow-hidden px-6 py-9 sm:px-10 sm:py-12 lg:px-12 lg:py-14">
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-24 h-72 w-72 rounded-full border border-brass/20 shadow-[0_0_0_24px_hsl(var(--brass)/0.05),0_0_0_48px_hsl(var(--brass)/0.04),0_0_0_72px_hsl(var(--brass)/0.03)]" />
+          <div className="relative">
+            <p className="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.16em] text-brass"><span className="h-px w-8 bg-brass" />TASSA · Tanzania</p>
+            <h1 id="home-title" className="max-w-xl text-4xl font-bold leading-[1.06] sm:text-5xl xl:text-6xl">Advanced Level Geography</h1>
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-footer-foreground/85 sm:text-lg">Examinations, published results and learning resources from the Tanzania Advanced Socratic Schools Association.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Button asChild className="min-h-12 bg-brass px-5 text-brass-foreground hover:bg-brass/90"><Link to="/students">Student Portal <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+              <Button asChild variant="outline" className="min-h-12 border-footer-foreground/40 bg-transparent px-5 text-footer-foreground hover:bg-footer-foreground/10 hover:text-footer-foreground"><Link to="/results?view=published">View results</Link></Button>
+            </div>
+          </div>
+        </div>
+        <div className="relative min-h-56 overflow-hidden sm:min-h-72 lg:min-h-[360px]">
+          <img src={classroom} alt="Geography students studying a map together in a classroom" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-[75%_center]" />
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-footer/80 to-transparent px-5 pb-4 pt-10 text-right text-xs font-semibold tracking-wide text-footer-foreground">Advanced Level Geography</div>
         </div>
       </div>
     </section>
-    <nav aria-label="School quick links" className="border-b border-border bg-card">
-      <div className="page-shell grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        {schoolActions.map(a => <Link key={a.to} to={a.to} className="task-link border-b border-border last:border-b-0 sm:even:border-l sm:[&:nth-child(3)]:border-b-0 lg:border-b-0 lg:border-l lg:first:border-l-0"><a.icon className="h-6 w-6 shrink-0 text-primary" /><span><span className="block font-semibold text-sm sm:text-base">{a.title}</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{a.description}</span></span></Link>)}
+    <nav className="page-shell pb-9 sm:pb-12" aria-label="Quick access">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {studentLinks.map(({ title, description, to, icon: Icon }) => <Link key={to} to={to} className="group flex min-h-24 items-start gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-primary-light">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-light text-primary"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-1 font-semibold text-primary">{title}<ChevronRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span><span className="mt-1 block text-sm leading-snug text-muted-foreground">{description}</span></span>
+        </Link>)}
       </div>
     </nav>
     <div className="page-shell"><ExamCountdown /></div>
-    <ContentHighlights />
-    <section className="py-16 bg-secondary/50 border-b border-border">
-      <div className="page-shell grid md:grid-cols-[240px_1fr] gap-8 md:gap-14 items-center">
-        <Reveal variant="up"><Link to="/about"><img src={founderImage} alt="Sir Daudi Musula Manumba, Co-Founder and Supervisor" className="w-56 h-64 object-cover object-top border border-border" loading="lazy" /></Link></Reveal>
-        <Reveal variant="up"><p className="section-label mb-3">Our leadership</p><h2 className="text-3xl font-bold mb-6"><Link to="/about" className="hover:text-primary">Committed to education.<br />United by excellence.</Link></h2><h3 className="text-xl font-semibold">Sir Daudi Musula Manumba</h3><p className="text-primary mt-2">Co-Founder &amp; Supervisor</p></Reveal>
+    <AcademicUpdates />
+    <SchoolServices />
+    <section className="border-y border-border bg-secondary/50 py-10 sm:py-12" aria-labelledby="about-title">
+      <div className="page-shell grid items-center gap-6 sm:grid-cols-[130px_1fr_auto]">
+        <img src={founder} alt="Sir Daudi Musula Manumba, TASSA Co-Founder and Supervisor" loading="lazy" className="h-32 w-28 rounded-lg border border-border object-cover object-top sm:h-36 sm:w-32" />
+        <div><p className="section-label mb-2">About the association</p><h2 id="about-title" className="text-2xl sm:text-3xl">Tanzania Advanced Socratic Schools Association</h2><p className="mt-2 text-sm text-muted-foreground">Co-founded by Sir Daudi Musula Manumba to support academic excellence among member schools.</p></div>
+        <Button variant="outline" asChild><Link to="/about">About TASSA <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
       </div>
     </section>
-    <LeadershipSection />
-    <section className="py-16 bg-background overflow-hidden border-y border-border">
-      <div className="page-shell">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8"><div><p className="section-label mb-3">Member schools</p><h2 className="text-3xl font-bold"><Link to="/registered-schools" className="hover:text-primary">Directory by region</Link></h2>{schoolStatus === 'ready' && schools.length > 0 && <p className="text-muted-foreground mt-3">{schools.length} registered schools. </p>}</div></div>
-        {schoolStatus === 'loading' ? <p className="text-muted-foreground py-6">Loading registered schools…</p> : schoolStatus === 'error' ? <p className="text-muted-foreground py-6">The school directory is unavailable right now.</p> : !schools.length ? <p className="text-muted-foreground py-6">No schools registered yet.</p> : <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 border-t border-border">{regions.slice(0, 6).map(([region, list]) => <div key={region} className="py-5 border-b border-border"><div className="flex items-baseline justify-between mb-2"><h3 className="text-lg">{region}</h3><span className="text-xs text-muted-foreground tabular-nums">{list.length} {list.length === 1 ? 'school' : 'schools'}</span></div><ul className="text-sm text-muted-foreground space-y-1">{list.slice(0, 4).map(s => <li key={s.id} className="truncate">{s.school_name}</li>)}{list.length > 4 && <li><Link to="/registered-schools" className="text-primary underline-offset-4 hover:underline">and {list.length - 4} more</Link></li>}</ul></div>)}</div>}
-      </div>
-    </section>
-    <AchievementsSection />
-    <section className="bg-secondary border-t border-border py-12"><div className="page-shell flex flex-col md:flex-row justify-between md:items-center gap-6"><div><p className="section-label mb-2">For your school</p><h2 className="text-2xl font-bold">Resources for the next step</h2></div><div className="flex flex-wrap gap-3"><Button asChild><Link to="/resources">Documents & resources</Link></Button></div></div></section>
+    <div className="page-shell py-8">
+      <details className="border-b border-border" onToggle={e => setShowAchievements(e.currentTarget.open)}>
+        <summary className="flex min-h-14 cursor-pointer items-center gap-3 font-semibold text-primary"><Trophy className="h-5 w-5" aria-hidden="true" />Hall of Excellence</summary>
+        {showAchievements && <AchievementsSection />}
+      </details>
+      <details className="border-b border-border" onToggle={e => setShowLeadership(e.currentTarget.open)}>
+        <summary className="flex min-h-14 cursor-pointer items-center gap-3 font-semibold text-primary"><Users className="h-5 w-5" aria-hidden="true" />Association leadership</summary>
+        {showLeadership && <LeadershipSection />}
+      </details>
+    </div>
   </div>;
-};
-export default HomePage;
+}

@@ -1,149 +1,1544 @@
-Functions: {
-  configure_results_series: {
-    Args: {
-      p_bands: Json
-      p_min: number
-      p_pass: number
-      p_series: number
-      p_weight: number
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "13.0.4"
+  }
+  public: {
+    Tables: {
+      almanac_events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          event_date: string
+          event_end_date: string | null
+          event_name: string
+          event_start_date: string | null
+          id: string
+          is_published: boolean | null
+          responsible_person: string
+          series_number: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_date: string
+          event_end_date?: string | null
+          event_name: string
+          event_start_date?: string | null
+          id?: string
+          is_published?: boolean | null
+          responsible_person: string
+          series_number: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_date?: string
+          event_end_date?: string | null
+          event_name?: string
+          event_start_date?: string | null
+          id?: string
+          is_published?: boolean | null
+          responsible_person?: string
+          series_number?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      announcements: {
+        Row: {
+          content: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_published: boolean | null
+          priority: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_published?: boolean | null
+          priority?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_published?: boolean | null
+          priority?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      best_schools: {
+        Row: {
+          average_marks: number
+          created_at: string
+          district: string
+          id: string
+          is_published: boolean | null
+          position: number
+          published_by: string | null
+          region: string
+          school_name: string
+          series_number: number
+          total_students: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          average_marks: number
+          created_at?: string
+          district: string
+          id?: string
+          is_published?: boolean | null
+          position: number
+          published_by?: string | null
+          region: string
+          school_name: string
+          series_number: number
+          total_students?: number | null
+          updated_at?: string
+        }
+        Update: {
+          average_marks?: number
+          created_at?: string
+          district?: string
+          id?: string
+          is_published?: boolean | null
+          position?: number
+          published_by?: string | null
+          region?: string
+          school_name?: string
+          series_number?: number
+          total_students?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      committee_members: {
+        Row: {
+          biography: string | null
+          committee_id: string
+          created_at: string
+          display_order: number
+          email: string | null
+          full_name: string
+          id: string
+          is_active: boolean
+          is_chairperson: boolean
+          phone: string | null
+          position: string
+          profile_image_url: string | null
+          profile_link: string | null
+          region: string | null
+          school: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          biography?: string | null
+          committee_id: string
+          created_at?: string
+          display_order?: number
+          email?: string | null
+          full_name: string
+          id?: string
+          is_active?: boolean
+          is_chairperson?: boolean
+          phone?: string | null
+          position?: string
+          profile_image_url?: string | null
+          profile_link?: string | null
+          region?: string | null
+          school?: string | null
+          updated_at?: string
+        }
+        Update: {
+          biography?: string | null
+          committee_id?: string
+          created_at?: string
+          display_order?: number
+          email?: string | null
+          full_name?: string
+          id?: string
+          is_active?: boolean
+          is_chairperson?: boolean
+          phone?: string | null
+          position?: string
+          profile_image_url?: string | null
+          profile_link?: string | null
+          region?: string | null
+          school?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "committee_members_committee_id_fkey"
+            columns: ["committee_id"]
+            isOneToOne: false
+            referencedRelation: "committees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      committees: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      contact_messages: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          message: string
+          name: string
+          phone: string | null
+          school: string | null
+          status: string | null
+          subject: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          message: string
+          name: string
+          phone?: string | null
+          school?: string | null
+          status?: string | null
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string
+          phone?: string | null
+          school?: string | null
+          status?: string | null
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      exam_settings: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          exam_date: string
+          id: string
+          is_active: boolean | null
+          series_name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          exam_date: string
+          id?: string
+          is_active?: boolean | null
+          series_name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          exam_date?: string
+          id?: string
+          is_active?: boolean | null
+          series_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      general_results: {
+        Row: {
+          created_at: string
+          general_results_url: string | null
+          id: string
+          is_published: boolean | null
+          published_by: string | null
+          series_number: number
+          top_ten_schools_url: string | null
+          top_ten_students_url: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          general_results_url?: string | null
+          id?: string
+          is_published?: boolean | null
+          published_by?: string | null
+          series_number: number
+          top_ten_schools_url?: string | null
+          top_ten_students_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          general_results_url?: string | null
+          id?: string
+          is_published?: boolean | null
+          published_by?: string | null
+          series_number?: number
+          top_ten_schools_url?: string | null
+          top_ten_students_url?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      participation_confirmations: {
+        Row: {
+          confirmed_by: string
+          confirmed_date: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          number_of_students: number | null
+          school_id: string | null
+          series_number: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_by: string
+          confirmed_date?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          number_of_students?: number | null
+          school_id?: string | null
+          series_number: number
+          updated_at?: string
+        }
+        Update: {
+          confirmed_by?: string
+          confirmed_date?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          number_of_students?: number | null
+          school_id?: string | null
+          series_number?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participation_confirmations_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      participation_settings: {
+        Row: {
+          active_series_number: number
+          created_at: string
+          id: string
+          is_open: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_series_number?: number
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          updated_at?: string
+        }
+        Update: {
+          active_series_number?: number
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payment_status: {
+        Row: {
+          amount: number | null
+          created_at: string
+          id: string
+          notes: string | null
+          payment_date: string | null
+          payment_method: string | null
+          receipt_number: string | null
+          school_id: string | null
+          series_number: number
+          status: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          payment_date?: string | null
+          payment_method?: string | null
+          receipt_number?: string | null
+          school_id?: string | null
+          series_number: number
+          status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          payment_date?: string | null
+          payment_method?: string | null
+          receipt_number?: string | null
+          school_id?: string | null
+          series_number?: number
+          status?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_status_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      result_submission_rows: {
+        Row: {
+          created_at: string
+          grade: string | null
+          id: string
+          marks: number | null
+          position: number | null
+          student_name: string
+          subject: string | null
+          submission_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          grade?: string | null
+          id?: string
+          marks?: number | null
+          position?: number | null
+          student_name: string
+          subject?: string | null
+          submission_id: string
+        }
+        Update: {
+          created_at?: string
+          grade?: string | null
+          id?: string
+          marks?: number | null
+          position?: number | null
+          student_name?: string
+          subject?: string | null
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "result_submission_rows_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "result_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      result_submissions: {
+        Row: {
+          created_at: string
+          file_name: string | null
+          file_url: string | null
+          id: string
+          notes: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision_number: number
+          school_id: string | null
+          school_name: string
+          series_number: number
+          source: string
+          status: string | null
+          teacher_email: string | null
+          teacher_name: string
+          teacher_phone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          notes?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision_number?: number
+          school_id?: string | null
+          school_name: string
+          series_number: number
+          source?: string
+          status?: string | null
+          teacher_email?: string | null
+          teacher_name: string
+          teacher_phone: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          notes?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision_number?: number
+          school_id?: string | null
+          school_name?: string
+          series_number?: number
+          source?: string
+          status?: string | null
+          teacher_email?: string | null
+          teacher_name?: string
+          teacher_phone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "result_submissions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      result_templates: {
+        Row: {
+          average_divisor: number
+          created_at: string
+          id: string
+          school_id: string | null
+          school_name: string
+          student_count: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          average_divisor?: number
+          created_at?: string
+          id?: string
+          school_id?: string | null
+          school_name: string
+          student_count?: number
+          updated_at?: string
+        }
+        Update: {
+          average_divisor?: number
+          created_at?: string
+          id?: string
+          school_id?: string | null
+          school_name?: string
+          student_count?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "result_templates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      results: {
+        Row: {
+          created_at: string
+          district: string
+          grade: string
+          id: string
+          marks: number
+          position: number | null
+          region: string
+          school_id: string | null
+          series_number: number
+          student_name: string
+          subject: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          district: string
+          grade: string
+          id?: string
+          marks: number
+          position?: number | null
+          region: string
+          school_id?: string | null
+          series_number: number
+          student_name: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          district?: string
+          grade?: string
+          id?: string
+          marks?: number
+          position?: number | null
+          region?: string
+          school_id?: string | null
+          series_number?: number
+          student_name?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "results_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      results_candidate_marks: {
+        Row: {
+          candidate_ref: string
+          created_at: string
+          geo1: number | null
+          geo2: number | null
+          id: string
+          sex: string
+          student_name: string
+          submission_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          candidate_ref: string
+          created_at?: string
+          geo1?: number | null
+          geo2?: number | null
+          id?: string
+          sex?: string
+          student_name: string
+          submission_id: string
+          updated_at?: string
+        }
+        Update: {
+          candidate_ref?: string
+          created_at?: string
+          geo1?: number | null
+          geo2?: number | null
+          id?: string
+          sex?: string
+          student_name?: string
+          submission_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "results_candidate_marks_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "result_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      results_published_candidates: {
+        Row: {
+          average: number | null
+          candidate_ref: string
+          created_at: string
+          geo1: number | null
+          geo2: number | null
+          grade: string
+          grade_version: number
+          id: string
+          points: number | null
+          position: number | null
+          school_id: string
+          series_number: number
+          sex: string
+          student_name: string
+          total: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          average?: number | null
+          candidate_ref: string
+          created_at?: string
+          geo1?: number | null
+          geo2?: number | null
+          grade: string
+          grade_version: number
+          id?: string
+          points?: number | null
+          position?: number | null
+          school_id: string
+          series_number: number
+          sex: string
+          student_name: string
+          total?: number | null
+          updated_at?: string
+        }
+        Update: {
+          average?: number | null
+          candidate_ref?: string
+          created_at?: string
+          geo1?: number | null
+          geo2?: number | null
+          grade?: string
+          grade_version?: number
+          id?: string
+          points?: number | null
+          position?: number | null
+          school_id?: string
+          series_number?: number
+          sex?: string
+          student_name?: string
+          total?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "results_published_candidates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "results_published_candidates_series_number_fkey"
+            columns: ["series_number"]
+            isOneToOne: false
+            referencedRelation: "results_series_settings"
+            referencedColumns: ["series_number"]
+          },
+        ]
+      }
+      results_series_settings: {
+        Row: {
+          bands: NonNullable<Json>
+          created_at: string
+          min_candidates: number
+          paper1_weight: number
+          pass_mark: number
+          published_at: string | null
+          series_number: number
+          state: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          bands?: NonNullable<Json>
+          created_at?: string
+          min_candidates?: number
+          paper1_weight?: number
+          pass_mark?: number
+          published_at?: string | null
+          series_number: number
+          state?: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          bands?: NonNullable<Json>
+          created_at?: string
+          min_candidates?: number
+          paper1_weight?: number
+          pass_mark?: number
+          published_at?: string | null
+          series_number?: number
+          state?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      results_workbooks: {
+        Row: {
+          candidate_refs: string[]
+          created_at: string
+          id: string
+          school_id: string
+          series_number: number
+          template_version: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          candidate_refs: string[]
+          created_at?: string
+          id?: string
+          school_id: string
+          series_number: number
+          template_version?: number
+          updated_at?: string
+        }
+        Update: {
+          candidate_refs?: string[]
+          created_at?: string
+          id?: string
+          school_id?: string
+          series_number?: number
+          template_version?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "results_workbooks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "results_workbooks_series_number_fkey"
+            columns: ["series_number"]
+            isOneToOne: false
+            referencedRelation: "results_series_settings"
+            referencedColumns: ["series_number"]
+          },
+        ]
+      }
+      school_results: {
+        Row: {
+          created_at: string
+          general_results_url: string | null
+          id: string
+          individual_results_url: string | null
+          is_published: boolean | null
+          published_by: string | null
+          school_id: string | null
+          series_number: number
+          top_ten_schools_url: string | null
+          top_ten_students_url: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          general_results_url?: string | null
+          id?: string
+          individual_results_url?: string | null
+          is_published?: boolean | null
+          published_by?: string | null
+          school_id?: string | null
+          series_number: number
+          top_ten_schools_url?: string | null
+          top_ten_students_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          general_results_url?: string | null
+          id?: string
+          individual_results_url?: string | null
+          is_published?: boolean | null
+          published_by?: string | null
+          school_id?: string | null
+          series_number?: number
+          top_ten_schools_url?: string | null
+          top_ten_students_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_results_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schools: {
+        Row: {
+          contact_name: string
+          created_at: string
+          district: string
+          email: string | null
+          id: string
+          message: string | null
+          phone_number: string
+          region: string
+          school_name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_name: string
+          created_at?: string
+          district: string
+          email?: string | null
+          id?: string
+          message?: string | null
+          phone_number: string
+          region: string
+          school_name: string
+          updated_at?: string
+        }
+        Update: {
+          contact_name?: string
+          created_at?: string
+          district?: string
+          email?: string | null
+          id?: string
+          message?: string | null
+          phone_number?: string
+          region?: string
+          school_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      security_logs: {
+        Row: {
+          blocked: boolean
+          city: string | null
+          country: string | null
+          created_at: string
+          details: Json | null
+          event_type: string
+          id: string
+          ip_address: string | null
+          method: string | null
+          path: string | null
+          resolved: boolean
+          severity: string
+          source: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          blocked?: boolean
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          details?: Json | null
+          event_type: string
+          id?: string
+          ip_address?: string | null
+          method?: string | null
+          path?: string | null
+          resolved?: boolean
+          severity?: string
+          source?: string
+          user_agent?: string | null
+        }
+        Update: {
+          blocked?: boolean
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          details?: Json | null
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          method?: string | null
+          path?: string | null
+          resolved?: boolean
+          severity?: string
+          source?: string
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
+      store_materials: {
+        Row: {
+          created_at: string
+          description: string | null
+          file_url: string | null
+          grade_level: string | null
+          harakapay_link: string | null
+          id: string
+          image_url: string | null
+          is_published: boolean | null
+          material_type: string
+          price: number | null
+          published_by: string | null
+          subject: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          file_url?: string | null
+          grade_level?: string | null
+          harakapay_link?: string | null
+          id?: string
+          image_url?: string | null
+          is_published?: boolean | null
+          material_type: string
+          price?: number | null
+          published_by?: string | null
+          subject?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          file_url?: string | null
+          grade_level?: string | null
+          harakapay_link?: string | null
+          id?: string
+          image_url?: string | null
+          is_published?: boolean | null
+          material_type?: string
+          price?: number | null
+          published_by?: string | null
+          subject?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      store_purchases: {
+        Row: {
+          amount: number
+          created_at: string
+          customer_name: string
+          email: string | null
+          id: string
+          material_id: string | null
+          phone_number: string
+          status: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          customer_name: string
+          email?: string | null
+          id?: string
+          material_id?: string | null
+          phone_number: string
+          status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          customer_name?: string
+          email?: string | null
+          id?: string
+          material_id?: string | null
+          phone_number?: string
+          status?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_purchases_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "store_materials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_participation_certificates: {
+        Row: {
+          code_hash: string
+          created_at: string
+          exam_date: string
+          id: string
+          issue_date: string
+          issued_by: string
+          revoked_at: string | null
+          school_name: string
+          series_number: number
+          student_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          exam_date: string
+          id?: string
+          issue_date?: string
+          issued_by: string
+          revoked_at?: string | null
+          school_name: string
+          series_number: number
+          student_name: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          exam_date?: string
+          id?: string
+          issue_date?: string
+          issued_by?: string
+          revoked_at?: string | null
+          school_name?: string
+          series_number?: number
+          student_name?: string
+        }
+        Relationships: []
+      }
+      submission_settings: {
+        Row: {
+          block_after_deadline: boolean
+          created_at: string
+          deadline: string
+          id: string
+          is_enabled: boolean
+          message: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          block_after_deadline?: boolean
+          created_at?: string
+          deadline: string
+          id?: string
+          is_enabled?: boolean
+          message?: string | null
+          updated_at?: string
+        }
+        Update: {
+          block_after_deadline?: boolean
+          created_at?: string
+          deadline?: string
+          id?: string
+          is_enabled?: boolean
+          message?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      top_students: {
+        Row: {
+          created_at: string
+          district: string
+          id: string
+          is_published: boolean | null
+          marks: number
+          position: number
+          published_by: string | null
+          region: string
+          school_name: string
+          series_number: number
+          student_name: string
+          subject: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          district: string
+          id?: string
+          is_published?: boolean | null
+          marks: number
+          position: number
+          published_by?: string | null
+          region: string
+          school_name: string
+          series_number: number
+          student_name: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          district?: string
+          id?: string
+          is_published?: boolean | null
+          marks?: number
+          position?: number
+          published_by?: string | null
+          region?: string
+          school_name?: string
+          series_number?: number
+          student_name?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
-    Returns: undefined
-  }
-  get_participation_certificate: {
-    Args: { p_code: string }
-    Returns: {
-      exam_date: string
-      issue_date: string
-      reference_id: string
-      school_name: string
-      series_number: number
-      student_name: string
-    }[]
-  }
-  get_public_participation: {
-    Args: Record<PropertyKey, never>
-    Returns: {
-      confirmed_by: string
-      confirmed_date: string
-      created_at: string
-      id: string
-      number_of_students: number
-      school_id: string
-      series_number: number
-    }[]
-  }
-  get_public_payment_status: {
-    Args: { _series: number }
-    Returns: {
-      school_id: string
-      series_number: number
-      status: string
-    }[]
-  }
-  get_public_schools: {
-    Args: Record<PropertyKey, never>
-    Returns: {
-      created_at: string
-      district: string
-      id: string
-      region: string
-      school_name: string
-    }[]
-  }
-  get_published_results_summary: {
-    Args: { p_series: number }
-    Returns: Json
-  }
-  get_published_school_candidates: {
-    Args: { p_page?: number; p_school: string; p_series: number }
-    Returns: Json
-  }
-  get_results_workspace: {
-    Args: {
-      p_page?: number
-      p_school?: string
-      p_search?: string
-      p_series: number
-      p_size?: number
-      p_status?: string
+    Views: {
+      [_ in never]: never
     }
-    Returns: Json
-  }
-  has_role: {
-    Args: {
-      _role: Database["public"]["Enums"]["app_role"]
-      _user_id: string
+    Functions: {
+      configure_results_series: {
+        Args: {
+          p_bands: Json
+          p_min: number
+          p_pass: number
+          p_series: number
+          p_weight: number
+        }
+        Returns: undefined
+      }
+      get_participation_certificate: {
+        Args: { p_code: string }
+        Returns: {
+          exam_date: string
+          issue_date: string
+          reference_id: string
+          school_name: string
+          series_number: number
+          student_name: string
+        }[]
+      }
+      get_public_participation: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          confirmed_by: string
+          confirmed_date: string
+          created_at: string
+          id: string
+          number_of_students: number
+          school_id: string
+          series_number: number
+        }[]
+      }
+      get_public_payment_status: {
+        Args: { _series: number }
+        Returns: {
+          school_id: string
+          series_number: number
+          status: string
+        }[]
+      }
+      get_public_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          district: string
+          id: string
+          region: string
+          school_name: string
+        }[]
+      }
+      get_published_results_summary: {
+        Args: { p_series: number }
+        Returns: Json
+      }
+      get_published_school_candidates: {
+        Args: { p_page?: number; p_school: string; p_series: number }
+        Returns: Json
+      }
+      get_results_workspace: {
+        Args: {
+          p_page?: number
+          p_school?: string
+          p_search?: string
+          p_series: number
+          p_size?: number
+          p_status?: string
+        }
+        Returns: Json
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      issue_participation_certificate: {
+        Args: {
+          p_exam_date: string
+          p_name: string
+          p_school: string
+          p_series: number
+        }
+        Returns: string
+      }
+      issue_results_workbook: {
+        Args: { p_count?: number; p_school: string; p_series: number }
+        Returns: Json
+      }
+      publish_results_series: {
+        Args: { p_reopen?: boolean; p_series: number }
+        Returns: undefined
+      }
+      results_calculated_rows: {
+        Args: { p_series: number }
+        Returns: {
+          average: number
+          candidate_ref: string
+          geo1: number
+          geo2: number
+          grade: string
+          id: string
+          points: number
+          position: number
+          region: string
+          revision: number
+          school_id: string
+          school_name: string
+          sex: string
+          status: string
+          student_name: string
+          submission_id: string
+          total: number
+        }[]
+      }
+      results_require_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      review_results_submission: {
+        Args: { p_id: string; p_note?: string; p_status: string }
+        Returns: undefined
+      }
+      revoke_participation_certificate: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      submissions_open: { Args: Record<PropertyKey, never>; Returns: boolean }
+      submit_results_workbook: {
+        Args: {
+          p_email?: string
+          p_file_name?: string
+          p_file_path?: string
+          p_notes?: string
+          p_phone: string
+          p_rows: Json
+          p_school: string
+          p_series: number
+          p_teacher: string
+          p_workbook: string
+        }
+        Returns: Json
+      }
     }
-    Returns: boolean
-  }
-  issue_participation_certificate: {
-    Args: {
-      p_exam_date: string
-      p_name: string
-      p_school: string
-      p_series: number
+    Enums: {
+      app_role: "admin" | "moderator" | "user"
     }
-    Returns: string
-  }
-  issue_results_workbook: {
-    Args: { p_count?: number; p_school: string; p_series: number }
-    Returns: Json
-  }
-  publish_results_series: {
-    Args: { p_reopen?: boolean; p_series: number }
-    Returns: undefined
-  }
-  results_calculated_rows: {
-    Args: { p_series: number }
-    Returns: {
-      average: number
-      candidate_ref: string
-      geo1: number
-      geo2: number
-      grade: string
-      id: string
-      points: number
-      position: number
-      region: string
-      revision: number
-      school_id: string
-      school_name: string
-      sex: string
-      status: string
-      student_name: string
-      submission_id: string
-      total: number
-    }[]
-  }
-  results_require_admin: {
-    Args: Record<PropertyKey, never>
-    Returns: undefined
-  }
-  review_results_submission: {
-    Args: { p_id: string; p_note?: string; p_status: string }
-    Returns: undefined
-  }
-  revoke_participation_certificate: {
-    Args: { p_id: string }
-    Returns: undefined
-  }
-  submissions_open: {
-    Args: Record<PropertyKey, never>
-    Returns: boolean
-  }
-  submit_results_workbook: {
-    Args: {
-      p_email?: string
-      p_file_name?: string
-      p_file_path?: string
-      p_notes?: string
-      p_phone: string
-      p_rows: Json
-      p_school: string
-      p_series: number
-      p_teacher: string
-      p_workbook: string
+    CompositeTypes: {
+      [_ in never]: never
     }
-    Returns: Json
   }
 }
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
+  },
+} as const
