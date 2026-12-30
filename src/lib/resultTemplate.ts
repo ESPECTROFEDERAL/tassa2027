@@ -4,6 +4,9 @@ export const MAX_STUDENTS = 250;
 
 export interface TemplateOptions {
   schoolName: string;
+  schoolId?: string;
+  workbookId?: string;
+  candidateRefs?: string[];
   studentCount: number;
   averageDivisor?: number;
   seriesNumber?: string | number;
@@ -16,7 +19,7 @@ export const TEMPLATE_HEADERS = ["No.", "Candidate Full Name", "Sex", "Geography
  * Official TASSA results template for one school.
  * Teachers fill only Name, Sex, Geography 1 and Geography 2; Total, Average and Grade are formulas.
  */
-export function buildResultTemplateWorkbook({ schoolName, studentCount, seriesNumber }: TemplateOptions) {
+export function buildResultTemplateWorkbook({ schoolName, schoolId, workbookId, candidateRefs, studentCount, seriesNumber }: TemplateOptions) {
   const count = Math.max(1, Math.min(MAX_STUDENTS, Math.floor(studentCount) || 1));
   const rows: unknown[][] = [
     ["TANZANIA ADVANCED SOCRATIC SCHOOLS ASSOCIATION"],
@@ -25,7 +28,7 @@ export function buildResultTemplateWorkbook({ schoolName, studentCount, seriesNu
     ["Series:", seriesNumber ? `Series ${seriesNumber}` : ""],
     ["Fill only: Candidate name, Sex (F/M), Geography 1 and Geography 2 (0–100). Leave marks blank for absent candidates."],
     [],
-    TEMPLATE_HEADERS,
+    [...TEMPLATE_HEADERS, "Candidate reference"],
   ];
   const headerRow = rows.length;
   for (let i = 1; i <= count; i++) {
@@ -35,10 +38,11 @@ export function buildResultTemplateWorkbook({ schoolName, studentCount, seriesNu
       { f: `IF(COUNT(D${r}:E${r})=0,"",SUM(D${r}:E${r}))` },
       { f: `IF(COUNT(D${r}:E${r})=0,"",ROUND(SUM(D${r}:E${r})/2,1))` },
       { f: `IF(G${r}="","",IF(G${r}>=80,"A",IF(G${r}>=70,"B",IF(G${r}>=60,"C",IF(G${r}>=50,"D",IF(G${r}>=40,"E",IF(G${r}>=35,"S","F")))))))` },
+      candidateRefs?.[i - 1] || "",
     ]);
   }
   const sheet = XLSX.utils.aoa_to_sheet(rows as any);
-  sheet["!cols"] = [{ wch: 6 }, { wch: 40 }, { wch: 7 }, { wch: 14 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 8 }];
+  sheet["!cols"] = [{ wch: 6 }, { wch: 40 }, { wch: 7 }, { wch: 14 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 8 }, { wch: 38, hidden: true }];
   sheet["!merges"] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
     { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } },
@@ -47,6 +51,13 @@ export function buildResultTemplateWorkbook({ schoolName, studentCount, seriesNu
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, sheet, "Results");
+  if (workbookId && schoolId) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["workbook_id",workbookId],["school_id",schoolId],["series",seriesNumber],["version",1]]), "_TASSA");
+    wb.Workbook = { Sheets: [{ name: "Results", Hidden: 0 }, { name: "_TASSA", Hidden: 2 }] };
+    sheet["!protect"] = { password: "TASSA", selectLockedCells: true, selectUnlockedCells: true, formatCells: true, formatColumns: true, formatRows: true };
+    // Worksheet protection is advisory: server validates metadata and references.
+    delete sheet["!protect"]; // Keep name and mark cells editable in every spreadsheet editor.
+  }
   return wb;
 }
 

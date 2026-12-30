@@ -15,3 +15,8 @@
 - [x] Keep the Christmas greeting in header and footer; remove snow controls.
 - [x] Rebuild the results desk with general preview and region-to-school navigation.
 - [x] Add isolated demo results, a clear-demo action, and check desktop/phone flows.
+
+- [ ] Upgrade template metadata and atomic structured submissions with server validation.
+- [ ] Add admin master table, review/revisions, grading settings, top ten and statistics.
+- [ ] Connect approved-result publishing to the regional public broadsheet.
+- [ ] Test calculations, permissions, workbook validation and desktop/phone workspace flows.

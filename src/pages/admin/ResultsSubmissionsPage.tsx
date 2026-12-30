@@ -1,384 +1,48 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
-import { FileSpreadsheet, Download, Loader2, Check, X, Clock, Trash2, ArrowUpDown, Keyboard } from "lucide-react";
-import { format } from "date-fns";
-import { exportCombinedResults } from "@/lib/resultsExport";
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import * as XLSX from 'xlsx';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { DEFAULT_BANDS, type GradeBand } from '@/lib/resultsWorkbook';
+import { exportCombinedResults } from '@/lib/resultsExport';
 
-interface Submission {
-  id: string;
-  school_name: string;
-  teacher_name: string;
-  teacher_email: string | null;
-  teacher_phone: string;
-  series_number: number;
-  file_url: string | null;
-  file_name: string | null;
-  source: string | null;
-  notes: string | null;
-  status: string;
-  created_at: string;
+const cell='border-b border-border px-3 py-3 text-left whitespace-nowrap';
+function DataTable({headers,rows,caption}:{headers:string[];rows:React.ReactNode[][];caption:string}){return <div className="max-w-full overflow-x-auto"><table className="w-full text-sm border-collapse"><caption className="sr-only">{caption}</caption><thead className="bg-muted"><tr>{headers.map(h=><th key={h} className={cell} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i} className="even:bg-muted/20">{r.map((v,j)=><td key={j} className={cell}>{v??'—'}</td>)}</tr>)}</tbody></table>{rows.length===0&&<p className="p-6 text-muted-foreground">No records in this view.</p>}</div>}
+export default function ResultsSubmissionsPage(){
+  const [params,setParams]=useSearchParams(),queryClient=useQueryClient(),{toast}=useToast();
+  const series=Number(params.get('series')||6),page=Math.max(0,Number(params.get('page')||0)),school=params.get('school')||'all',search=params.get('search')||'',status=params.get('status')||'all',tab=params.get('tab')||'master',selected=params.get('submission')||'',revisionPage=Math.max(0,Number(params.get('revisionPage')||0));
+  const update=(values:Record<string,string>)=>setParams(p=>{const next=new URLSearchParams(p);Object.entries(values).forEach(([k,v])=>v?next.set(k,v):next.delete(k));return next;});
+  const [note,setNote]=useState(''),[exporting,setExporting]=useState(false);
+  const schools=useQuery({queryKey:['master-schools'],queryFn:async()=>{const {data,error}=await supabase.rpc('get_public_schools');if(error)throw error;return data;}});
+  const config=useQuery({queryKey:['results-config',series],queryFn:async()=>{const {data,error}=await supabase.from('results_series_settings').select('*').eq('series_number',series).single();if(error)throw error;return data;}});
+  const workspace=useQuery({queryKey:['results-workspace',series,school,search,status,page],queryFn:async()=>{const {data,error}=await supabase.rpc('get_results_workspace',{p_series:series,p_school:school==='all'?null:school,p_search:search,p_status:status,p_page:page,p_size:50});if(error)throw error;return data as any;}});
+  const submissions=useQuery({queryKey:['results-revisions',series,revisionPage],queryFn:async()=>{const {data,error,count}=await supabase.from('result_submissions').select('*',{count:'exact'}).eq('series_number',series).order('created_at',{ascending:false}).range(revisionPage*50,revisionPage*50+49);if(error)throw error;return {rows:data,total:count||0};}});
+  const reviewRows=useQuery({queryKey:['results-review-rows',selected],enabled:!!selected,queryFn:async()=>{const {data,error}=await supabase.from('results_candidate_marks').select('*').eq('submission_id',selected).order('student_name');if(error)throw error;return data;}});
+  const refresh=()=>{queryClient.invalidateQueries({queryKey:['results-workspace']});queryClient.invalidateQueries({queryKey:['results-revisions']});queryClient.invalidateQueries({queryKey:['results-config']});queryClient.invalidateQueries({queryKey:['admin-dashboard-stats']});queryClient.invalidateQueries({queryKey:['results-published']});};
+  const review=useMutation({mutationFn:async(s:string)=>{const {error}=await supabase.rpc('review_results_submission',{p_id:selected,p_status:s,p_note:note});if(error)throw error;},onSuccess:()=>{refresh();toast({title:'Review saved'});},onError:(e:Error)=>toast({title:'Review not saved',description:e.message,variant:'destructive'})});
+  const publish=useMutation({mutationFn:async(reopen:boolean)=>{const {error}=await supabase.rpc('publish_results_series',{p_series:series,p_reopen:reopen});if(error)throw error;},onSuccess:()=>{refresh();toast({title:'Series updated'});},onError:(e:Error)=>toast({title:'Series not changed',description:e.message,variant:'destructive'})});
+  const downloadOriginal=async(s:any)=>{try{const path=s.file_url?.includes('/result-submissions/')?s.file_url.split('/result-submissions/')[1]:s.file_url;if(!path)throw new Error('No original workbook');const {data,error}=await supabase.storage.from('result-submissions').createSignedUrl(path,60);if(error)throw error;window.open(data.signedUrl,'_blank','noopener,noreferrer');}catch(e){toast({title:'Download failed',description:(e as Error).message,variant:'destructive'});}};
+  const exportMaster=async()=>{setExporting(true);try{const rows:any[]=[];let i=0,total=1;while(rows.length<total){const {data,error}=await supabase.rpc('get_results_workspace',{p_series:series,p_status:status,p_school:school==='all'?null:school,p_search:search,p_page:i++,p_size:500});if(error)throw error;const batch=data as any;total=batch.total;if(!batch.rows.length)break;rows.push(...batch.rows);}if(!rows.length)throw new Error('No candidate rows to export');const wb=XLSX.utils.book_new();const add=(name:string,list:any[])=>{const sh=XLSX.utils.json_to_sheet(list);sh['!cols']=Object.keys(list[0]||{}).map(k=>({wch:/name|school/i.test(k)?38:16}));XLSX.utils.book_append_sheet(wb,sh,name);};add('Master Candidates',rows.map(r=>({Position:r.position,School:r.school_name,Region:r.region,Name:r.student_name,Sex:r.sex,'Geo 1':r.geo1,'Geo 2':r.geo2,Total:r.total,Average:r.average,Grade:r.grade,Status:r.status,Revision:r.revision})));add('School League',workspace.data?.schools||[]);add('Top Ten Students',workspace.data?.top_students||[]);add('Statistics',[workspace.data?.summary||{}]);const ids=[...new Set(rows.map(r=>r.school_id))];ids.forEach((id,i)=>{const group=rows.filter(r=>r.school_id===id);add(`School ${i+1}`,group.map(r=>({School:r.school_name,Name:r.student_name,Sex:r.sex,'Geo 1':r.geo1,'Geo 2':r.geo2,Total:r.total,Average:r.average,Grade:r.grade,Position:r.position})));});XLSX.writeFile(wb,`TASSA_Master_Series_${series}.xlsx`);}catch(e){toast({title:'Export failed',description:(e as Error).message,variant:'destructive'});}finally{setExporting(false);}};
+  const w=workspace.data,summary=w?.summary||{},published=config.data?.state==='published',current=submissions.data?.rows.find(s=>s.id===selected);
+  return <div className="page-shell py-8 space-y-6 min-w-0"><Link to="/admin" className="text-sm text-primary underline">Back to admin dashboard</Link><header className="flex flex-wrap justify-between gap-4"><div><p className="section-label">Academic Secretariat / Results administration</p><h1 className="mt-3 text-3xl font-bold text-primary">Master results desk</h1><p className="mt-3 text-muted-foreground">One arranged register across all schools. Review submissions, compare performance and publish the approved series.</p></div><div className="w-40"><Label htmlFor="master-series">Examination series</Label><Select value={String(series)} onValueChange={v=>update({series:v,page:'',school:'',submission:'',revisionPage:''})}><SelectTrigger id="master-series" className="mt-2"><SelectValue/></SelectTrigger><SelectContent>{[1,2,3,4,5,6,7,8].map(n=><SelectItem key={n} value={String(n)}>Series {n}</SelectItem>)}</SelectContent></Select></div></header>
+    <aside className="border bg-accent p-4 flex flex-wrap justify-between gap-4 items-center"><p className="text-sm"><strong>{published?'Published and locked':'Provisional — not yet published'}</strong><br/>Rankings and statistics use the latest approved revision per school. Pending revisions never silently replace approved marks.</p><AlertDialog><AlertDialogTrigger asChild><Button disabled={publish.isPending||config.isPending||config.isError}>{published?'Reopen series':'Publish and lock series'}</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{published?'Reopen this series?':'Publish approved results?'}</AlertDialogTitle><AlertDialogDescription>{published?'Official structured results will be hidden while corrections are reviewed. The previous snapshot is retained until republishing.':'All latest submissions must be approved. This creates final results on the public results desk and locks submissions and grading. Check missing schools before proceeding.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={()=>publish.mutate(published)}>Confirm</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></aside>
+    {workspace.isPending?<p role="status">Loading results workspace…</p>:workspace.isError?<div role="alert" className="border p-5">Results could not be loaded. <Button variant="outline" onClick={()=>workspace.refetch()}>Retry results</Button></div>:<><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[['Schools submitted',summary.schools],['Approved schools',summary.approved_schools],['Approved candidates',summary.candidates],['Pending review',summary.pending],['Sat / Absent',`${summary.sat??0} / ${summary.absent??0}`],['Series average',summary.average??'—'],['Pass rate',summary.pass_rate==null?'—':`${summary.pass_rate}%`],['Corrections required',summary.corrections]].map(([label,value])=><div key={label} className="border bg-card p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold tabular-nums">{value??0}</p></div>)}</div>
+    <Tabs value={tab} onValueChange={v=>update({tab:v})}><TabsList className="flex h-auto flex-wrap justify-start gap-1"><TabsTrigger value="master">Master candidates</TabsTrigger><TabsTrigger value="review">Submission review</TabsTrigger><TabsTrigger value="performance">Top ten & statistics</TabsTrigger><TabsTrigger value="grading">Grading settings</TabsTrigger></TabsList>
+    <TabsContent value="master" className="border bg-card mt-4"><div className="p-5 flex flex-wrap gap-3 items-end"><div className="min-w-44"><Label htmlFor="master-school">School filter</Label><Select value={school} onValueChange={v=>update({school:v,page:''})}><SelectTrigger id="master-school" className="mt-2"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All schools</SelectItem>{schools.data?.map(s=><SelectItem key={s.id} value={s.id}>{s.school_name}</SelectItem>)}</SelectContent></Select></div><div><Label htmlFor="master-status">Approval status</Label><Select value={status} onValueChange={v=>update({status:v,page:''})}><SelectTrigger id="master-status" className="mt-2"><SelectValue/></SelectTrigger><SelectContent>{['all','approved','pending','correction_required'].map(s=><SelectItem key={s} value={s}>{s.replaceAll('_',' ')}</SelectItem>)}</SelectContent></Select></div><div className="flex-1 min-w-40"><Label htmlFor="master-search">Search candidates or schools</Label><Input id="master-search" className="mt-2" placeholder="Candidate or school name" value={search} onChange={e=>update({search:e.target.value,page:''})}/></div><Button variant="outline" onClick={exportMaster} disabled={exporting||!w?.total}>{exporting?'Preparing export…':'Export master Excel'}</Button></div><p className="px-5 pb-4 text-sm text-muted-foreground">{w?.total||0} records · School-grouped register · Equal scores share a competition position (1, 2, 2, 4). Lower grade-point GPA ranks first; average breaks school GPA ties.</p><DataTable caption="Master candidate results" headers={['Position','School','Region','Candidate name','Sex','Geo 1','Geo 2','Total','Average','Grade','Status','Revision']} rows={(w?.rows||[]).map(r=>[r.position,r.school_name,r.region,r.student_name,r.sex,r.geo1,r.geo2,r.total,r.average,r.grade,r.status?.replaceAll('_',' '),r.revision])}/><div className="p-4 flex items-center justify-between"><Button variant="outline" disabled={page===0} onClick={()=>update({page:String(page-1)})}>Previous page</Button><p className="text-sm">Page {page+1} · 50 rows per page</p><Button variant="outline" disabled={(page+1)*50>=(w?.total||0)} onClick={()=>update({page:String(page+1)})}>Next page</Button></div></TabsContent>
+    <TabsContent value="review" className="space-y-5 mt-4"><section className="border bg-card"><div className="p-5"><h2 className="text-xl font-bold">Submission review & revision history</h2><p className="mt-2 text-sm text-muted-foreground">Every upload is retained. Select a revision to view its marks and record your decision. Legacy files remain downloadable but must be resubmitted using the new template to enter the structured master.</p></div>{submissions.isPending?<p role="status" className="p-5">Loading revisions…</p>:submissions.isError?<p role="alert" className="p-5">Revisions could not be loaded.</p>:<DataTable caption="Submission revision history" headers={['School','Revision','Teacher','Phone','Received','Status','Review note','Actions']} rows={(submissions.data?.rows||[]).map(s=>[s.school_name,s.revision_number,s.teacher_name,s.teacher_phone,new Date(s.created_at).toLocaleDateString(),s.status,s.review_note,<div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>{update({submission:s.id});setNote(s.review_note||'');}}>Review revision {s.revision_number}</Button>{s.file_url&&<Button size="sm" variant="ghost" onClick={()=>downloadOriginal(s)}>Original file</Button>}</div>])}/>}<div className="p-4 flex justify-between"><Button variant="outline" disabled={!revisionPage} onClick={()=>update({revisionPage:String(revisionPage-1),submission:''})}>Earlier page</Button><Button variant="outline" disabled={(revisionPage+1)*50>=(submissions.data?.total||0)} onClick={()=>update({revisionPage:String(revisionPage+1),submission:''})}>More revisions</Button></div></section>
+    {current&&<section className="border bg-card p-5 space-y-4"><h3 className="text-lg font-bold">{current.school_name} · Revision {current.revision_number}</h3>{reviewRows.isPending?<p role="status">Loading candidate marks…</p>:reviewRows.isError?<p role="alert">Candidate marks could not be loaded.</p>:<DataTable caption="Revision candidate marks" headers={['Candidate','Sex','Geo 1','Geo 2']} rows={(reviewRows.data||[]).map(r=>[r.student_name,r.sex,r.geo1,r.geo2])}/>}<Label htmlFor="review-note">Correction / review note</Label><Textarea id="review-note" value={note} maxLength={2000} onChange={e=>setNote(e.target.value)}/><div className="flex flex-wrap gap-3"><Button disabled={published||review.isPending||!reviewRows.data?.length} onClick={()=>review.mutate('approved')}>Approve revision</Button><Button variant="outline" disabled={published||review.isPending||note.trim().length<3} onClick={()=>review.mutate('correction_required')}>Request correction</Button><Button variant="ghost" disabled={published||review.isPending} onClick={()=>review.mutate('pending')}>Return to pending</Button></div><p className="text-sm text-muted-foreground">Communicate the correction note to the teacher using the contact details above; it is not publicly exposed.</p></section>}
+    {(submissions.data?.rows||[]).some(s=>s.source!=='structured')&&<Button variant="outline" onClick={async()=>{try{await exportCombinedResults(submissions.data!.rows.filter(s=>s.source!=='structured') as any,{series,status:'all'});}catch(e){toast({title:'Legacy export failed',description:(e as Error).message,variant:'destructive'});}}}>Export legacy files on this page</Button>}</TabsContent>
+    <TabsContent value="performance" className="mt-4 space-y-5"><div className="border bg-card p-5"><h2 className="text-xl font-bold mb-3">Top ten students</h2><p className="text-sm text-muted-foreground mb-4">Combined across all approved schools in Series {series}. All candidates tied within the top ten positions are included.</p><DataTable caption="Top ten students" headers={['Position','Candidate','School','Region','Average','Grade']} rows={(w?.top_students||[]).map(r=>[r.position,r.student_name,r.school_name,r.region,r.average,r.grade])}/></div><div className="border bg-card p-5"><h2 className="text-xl font-bold mb-3">Top ten schools</h2><DataTable caption="Top ten schools" headers={['Position','School','Region','Candidates','Sat','Absent','GPA','Average','Pass %','A','F']} rows={(w?.schools||[]).filter(r=>r.position&&r.position<=10).map(r=>[r.position,r.school_name,r.region,r.candidates,r.sat,r.absent,r.gpa,r.average,r.pass_rate,r.a_count,r.f_count])}/></div><div className="border bg-card p-5"><h2 className="text-xl font-bold">Grade distribution</h2><p className="mt-2 text-sm text-muted-foreground">Approved candidates only. Absent candidates are excluded from averages, pass-rate denominators and GPA.</p><div className="h-64 mt-5" aria-hidden="true"><ResponsiveContainer width="100%" height="100%"><BarChart data={w?.grades||[]}><XAxis dataKey="grade"/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="count" fill="hsl(var(--primary))"/></BarChart></ResponsiveContainer></div><DataTable caption="Grade distribution counts" headers={['Grade','Candidates']} rows={(w?.grades||[]).map(g=>[g.grade,g.count])}/></div><div className="border bg-card p-5"><h2 className="text-xl font-bold mb-4">All school performance</h2><DataTable caption="School performance league" headers={['Position','School','Candidates','Sat','GPA','Average','Pass %','A','F']} rows={(w?.schools||[]).map(r=>[r.position??'Not eligible',r.school_name,r.candidates,r.sat,r.gpa,r.average,r.pass_rate,r.a_count,r.f_count])}/></div></TabsContent>
+    <TabsContent value="grading" className="mt-4">{config.isError?<p role="alert">Grading settings could not be loaded.</p>:config.data?<GradingSettings key={`${series}-${config.data.version}-${config.data.state}`} config={config.data} onSaved={refresh}/>:<p role="status">Loading grading settings…</p>}</TabsContent></Tabs></>}
+  </div>;
 }
-
-export default function ResultsSubmissionsPage() {
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [sortDesc, setSortDesc] = useState(true);
-  const [exportSeries, setExportSeries] = useState<string>("all");
-  const [exportStatus, setExportStatus] = useState<string>("all");
-  const [isExporting, setIsExporting] = useState(false);
-  const { toast } = useToast();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    fetchSubmissions();
-  }, []);
-
-  const fetchSubmissions = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('result_submissions')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setSubmissions(data || []);
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to load submissions",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const updateStatus = async (id: string, status: string) => {
-    setUpdatingId(id);
-    try {
-      const { error } = await supabase
-        .from('result_submissions')
-        .update({ 
-          status, 
-          reviewed_at: new Date().toISOString(),
-        })
-        .eq('id', id);
-
-      if (error) throw error;
-
-      setSubmissions(submissions.map(s => 
-        s.id === id ? { ...s, status } : s
-      ));
-
-      toast({
-        title: "Status updated",
-        description: `Submission marked as ${status}`,
-      });
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update status",
-        variant: "destructive",
-      });
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
-  const downloadFile = async (fileUrl: string, fileName: string) => {
-    void fileName;
-    try {
-      // Extract the file path from the URL
-      const urlParts = fileUrl.split('/result-submissions/');
-      if (urlParts.length < 2) {
-        throw new Error('Invalid file URL');
-      }
-      const filePath = urlParts[1];
-
-      // Create a signed URL for download (valid for 60 seconds)
-      const { data, error } = await supabase.storage
-        .from('result-submissions')
-        .createSignedUrl(filePath, 60);
-
-      if (error) throw error;
-
-      // Open the signed URL in a new tab to trigger download
-      window.open(data.signedUrl, '_blank');
-    } catch (error: any) {
-      toast({
-        title: "Download failed",
-        description: error.message || "Failed to download file",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const deleteSubmission = async (submission: Submission) => {
-    setDeletingId(submission.id);
-    try {
-      const parts = (submission.file_url || '').split('/result-submissions/');
-      if (parts.length === 2) {
-        await supabase.storage.from('result-submissions').remove([parts[1]]);
-      }
-
-      const { error } = await supabase
-        .from('result_submissions')
-        .delete()
-        .eq('id', submission.id);
-
-      if (error) throw error;
-
-      setSubmissions((prev) => prev.filter((s) => s.id !== submission.id));
-      toast({ title: "Submission deleted", description: `${submission.school_name} submission removed` });
-    } catch (error: any) {
-      toast({
-        title: "Delete failed",
-        description: error.message || "Failed to delete submission",
-        variant: "destructive",
-      });
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const handleExport = async () => {
-    setIsExporting(true);
-    try {
-      const result = await exportCombinedResults(submissions as any, {
-        series: exportSeries === "all" ? "all" : Number(exportSeries),
-        status: exportStatus,
-      });
-      toast({
-        title: "Export ready",
-        description: `${result.submissions} submission(s), ${result.rows} result row(s) packed into one workbook`,
-      });
-    } catch (error: any) {
-      toast({
-        title: "Export failed",
-        description: error.message || "Could not build the combined workbook",
-        variant: "destructive",
-      });
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  const sortedSubmissions = [...submissions].sort((a, b) => {
-    const diff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    return sortDesc ? diff : -diff;
-  });
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return <Badge className="bg-green-500"><Check className="h-3 w-3 mr-1" /> Approved</Badge>;
-      case 'rejected':
-        return <Badge variant="destructive"><X className="h-3 w-3 mr-1" /> Rejected</Badge>;
-      default:
-        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" /> Pending</Badge>;
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto py-8 px-4">
-        <Button 
-          variant="outline" 
-          onClick={() => navigate('/admin')}
-          className="mb-6"
-        >
-          ← Back to Admin Dashboard
-        </Button>
-
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
-            <FileSpreadsheet className="h-8 w-8" />
-            Results Submissions
-          </h1>
-          <p className="text-muted-foreground">
-            Review and manage results submitted by teachers
-          </p>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <CardTitle>All Submissions ({submissions.length})</CardTitle>
-                <CardDescription>
-                  Click on a file to download and review
-                </CardDescription>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Select value={exportSeries} onValueChange={setExportSeries}>
-                  <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All series</SelectItem>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                      <SelectItem key={n} value={String(n)}>Series {n}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={exportStatus} onValueChange={setExportStatus}>
-                  <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All statuses</SelectItem>
-                    <SelectItem value="approved">Approved only</SelectItem>
-                    <SelectItem value="pending">Pending only</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button size="sm" onClick={handleExport} disabled={isExporting || submissions.length === 0}>
-                  {isExporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileSpreadsheet className="h-4 w-4 mr-2" />}
-                  Export combined XLS
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setSortDesc(!sortDesc)}>
-                  <ArrowUpDown className="h-4 w-4 mr-2" />
-                  {sortDesc ? "Newest first" : "Oldest first"}
-                </Button>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {submissions.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                <FileSpreadsheet className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>No submissions yet</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>School</TableHead>
-                      <TableHead>Teacher</TableHead>
-                      <TableHead>Series</TableHead>
-                      <TableHead>File</TableHead>
-                      <TableHead>Date & Time</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sortedSubmissions.map((submission) => (
-                      <TableRow key={submission.id}>
-                        <TableCell className="font-medium">{submission.school_name}</TableCell>
-                        <TableCell>
-                          <div>
-                            <p>{submission.teacher_name}</p>
-                            <p className="text-xs text-muted-foreground">{submission.teacher_phone}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell>Series {submission.series_number}</TableCell>
-                        <TableCell>
-                          {submission.file_url && submission.file_name ? (
-                            <button
-                              onClick={() => downloadFile(submission.file_url!, submission.file_name!)}
-                              className="text-primary hover:underline flex items-center gap-1"
-                            >
-                              <Download className="h-4 w-4" />
-                              {submission.file_name.length > 20
-                                ? submission.file_name.substring(0, 20) + '...'
-                                : submission.file_name}
-                            </button>
-                          ) : (
-                            <span className="text-muted-foreground flex items-center gap-1 text-sm">
-                              <Keyboard className="h-4 w-4" /> Typed entry
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div>
-                            <p>{format(new Date(submission.created_at), 'MMM d, yyyy')}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {format(new Date(submission.created_at), 'HH:mm:ss')}
-                            </p>
-                          </div>
-                        </TableCell>
-                        <TableCell>{getStatusBadge(submission.status)}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                          <Select
-                            value={submission.status}
-                            onValueChange={(value) => updateStatus(submission.id, value)}
-                            disabled={updatingId === submission.id}
-                          >
-                            <SelectTrigger className="w-32">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="pending">Pending</SelectItem>
-                              <SelectItem value="approved">Approved</SelectItem>
-                              <SelectItem value="rejected">Rejected</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="destructive"
-                                size="icon"
-                                disabled={deletingId === submission.id}
-                              >
-                                {deletingId === submission.id ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                  <Trash2 className="h-4 w-4" />
-                                )}
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Delete this submission?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This permanently removes the submission from {submission.school_name} and its uploaded file. This cannot be undone.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => deleteSubmission(submission)}>
-                                  Delete
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
-}
+function GradingSettings({config,onSaved}:{config:any;onSaved:()=>void}){const {toast}=useToast();const [bands,setBands]=useState<GradeBand[]>(config.bands||DEFAULT_BANDS),[weight,setWeight]=useState(config.paper1_weight),[pass,setPass]=useState(config.pass_mark),[minimum,setMinimum]=useState(config.min_candidates);const save=useMutation({mutationFn:async()=>{const {error}=await supabase.rpc('configure_results_series',{p_series:config.series_number,p_bands:bands,p_weight:Number(weight),p_pass:Number(pass),p_min:Number(minimum)});if(error)throw error;},onSuccess:()=>{onSaved();toast({title:'Grading settings saved'});},onError:(e:Error)=>toast({title:'Settings not saved',description:e.message,variant:'destructive'})});return <form className="border bg-card p-5 space-y-5" onSubmit={e=>{e.preventDefault();save.mutate();}}><h2 className="text-xl font-bold">Series grading · Version {config.version}</h2><p className="text-sm text-muted-foreground">These are TASSA-configurable boundaries, not a declaration of official NECTA rules. Highest qualifying threshold determines grade; minimum thresholds must be distinct and cover zero. GPA is the mean of grade points for candidates who sat.</p><div className="grid sm:grid-cols-3 gap-4"><div><Label htmlFor="paper-weight">Paper 1 weight (%)</Label><Input id="paper-weight" className="mt-2" type="number" min={0} max={100} step="any" required value={weight} onChange={e=>setWeight(e.target.value)}/><p className="text-xs mt-1">Paper 2: {100-Number(weight)}%</p></div><div><Label htmlFor="pass-threshold">Pass threshold (%)</Label><Input id="pass-threshold" className="mt-2" type="number" min={0} max={100} step="any" required value={pass} onChange={e=>setPass(e.target.value)}/></div><div><Label htmlFor="school-minimum">Minimum sat for school ranking</Label><Input id="school-minimum" className="mt-2" type="number" min={1} max={100000} required value={minimum} onChange={e=>setMinimum(e.target.value)}/></div></div><div className="grid gap-3">{bands.map((b,i)=><div key={b.grade} className="grid grid-cols-[3rem_1fr_1fr] items-end gap-3"><strong className="pb-2">{b.grade}</strong><div><Label htmlFor={`grade-${b.grade}`}>Minimum %</Label><Input id={`grade-${b.grade}`} type="number" min={0} max={100} step="any" required value={b.min} onChange={e=>setBands(bands.map((v,j)=>i===j?{...v,min:Number(e.target.value)}:v))}/></div><div><Label htmlFor={`points-${b.grade}`}>Grade points</Label><Input id={`points-${b.grade}`} type="number" min={0} max={100} step="any" required value={b.points} onChange={e=>setBands(bands.map((v,j)=>i===j?{...v,points:Number(e.target.value)}:v))}/></div></div>)}</div><Button disabled={config.state==='published'||save.isPending}>{save.isPending?'Saving…':'Save grading settings'}</Button><p className="text-sm text-muted-foreground">Published results keep their grading version and cannot change until you explicitly reopen and republish the series.</p></form>}
